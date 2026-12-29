@@ -99,7 +99,7 @@ public:
         g.setColour (paper);
         g.fillRect (0, tableY - 48, getWidth(), getHeight() - tableY + 48);
         g.setFont (FontOptions (26.0f, Font::bold));
-        g.drawText (isSynth ? "QlaBend" : "QlaBend MIDI", 16, 10, 300, 30, Justification::centredLeft);
+        g.drawText (isSynth ? "JustBend" : "JustBend MIDI", 16, 10, 300, 30, Justification::centredLeft);
 
         const int root = proc.displayRoot;
         String live;

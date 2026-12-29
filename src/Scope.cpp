@@ -1,4 +1,4 @@
-// QlaScope: a pass-through effect that draws the audio like an oscilloscope.
+// JustScope: a pass-through effect that draws the audio like an oscilloscope.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 
@@ -57,7 +57,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "QlaScope"; }
+    const juce::String getName() const override { return "JustScope"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 0; }
@@ -93,6 +93,7 @@ public:
                  { Slider::textBoxTextColourId, paper }, { Slider::textBoxOutlineColourId, Colour (0) },
                  { Label::textColourId, paper }, { ComboBox::backgroundColourId, paper }, { ComboBox::textColourId, ink },
                  { ComboBox::arrowColourId, orange }, { PopupMenu::backgroundColourId, paper }, { PopupMenu::textColourId, ink },
+                 { TextButton::buttonColourId, paper }, { TextButton::textColourOffId, ink },
                  { PopupMenu::highlightedBackgroundColourId, orange }, { PopupMenu::highlightedTextColourId, paper },
                  { ToggleButton::textColourId, paper }, { ToggleButton::tickColourId, paper }, { ToggleButton::tickDisabledColourId, paper } })
             look.setColour (id, colour);
@@ -116,6 +117,13 @@ public:
             labels[i].setText (names[i], dontSendNotification);
             addAndMakeVisible (labels[i]);
         }
+        addAndMakeVisible (view);
+        view.onPaint = [this] (juce::Graphics& g) { paintScreen (g, view.getLocalBounds()); };
+        view.onResize = [this] { fitTrace(); };
+        view.onToggle = [this] { setFullScreen (! view.isOnDesktop()); };
+        view.onExit = [this] { setFullScreen (false); };
+        fullScreen.onClick = [this] { setFullScreen (true); };
+        addAndMakeVisible (fullScreen);
         addAndMakeVisible (freeze);
         freezeLink = std::make_unique<APVTS::ButtonAttachment> (p.apvts, "freeze", freeze);
 
@@ -133,20 +141,29 @@ public:
         g.fillAll (orange);
         g.setColour (paper);
         g.setFont (FontOptions (24.0f, Font::bold));
-        g.drawText ("QlaScope", 14, 8, 200, 30, Justification::centredLeft);
+        g.drawText ("JustScope", 14, 8, 200, 30, Justification::centredLeft);
+        if (view.isOnDesktop())
+        {
+            g.setFont (FontOptions (15.0f));
+            g.drawText ("Showing full screen. Press Esc or double-click it to return.", screen, Justification::centred);
+        }
+    }
 
+    void paintScreen (juce::Graphics& g, juce::Rectangle<int> area)
+    {
+        using namespace juce;
         const int theme = (int) param ("colour");
         const Colour back = theme == 1 ? orange : theme == 2 ? paper : theme == 3 ? Colour (0xff04130a) : ink;
         const Colour beam = theme == 1 ? paper : theme == 3 ? Colour (0xff6dff9a) : orange;
         g.setColour (back);
-        g.fillRect (screen);
+        g.fillRect (area);
         g.setColour (beam.withAlpha (0.18f));
-        g.drawHorizontalLine (screen.getCentreY(), (float) screen.getX(), (float) screen.getRight());
-        g.drawVerticalLine (screen.getCentreX(), (float) screen.getY(), (float) screen.getBottom());
+        g.drawHorizontalLine (area.getCentreY(), (float) area.getX(), (float) area.getRight());
+        g.drawVerticalLine (area.getCentreX(), (float) area.getY(), (float) area.getBottom());
 
         if (param ("freeze") < 0.5f) draw (beam);
         g.setOpacity (1.0f);       // images inherit the current alpha
-        g.drawImageAt (trace, screen.getX(), screen.getY());
+        g.drawImageAt (trace, area.getX(), area.getY());
     }
 
     void resized() override
@@ -154,7 +171,7 @@ public:
         boxes[0].setBounds (getWidth() - 344, 11, 150, 26);
         boxes[1].setBounds (getWidth() - 184, 11, 170, 26);
         screen = { 14, 46, getWidth() - 28, getHeight() - 46 - 78 };
-        trace = juce::Image (juce::Image::ARGB, screen.getWidth(), screen.getHeight(), true);
+        if (! view.isOnDesktop()) view.setBounds (screen);
         const int y = getHeight() - 70, half = (getWidth() - 100) / 2;
         for (int i = 0; i < 4; ++i)
         {
@@ -162,10 +179,64 @@ public:
             labels[i].setBounds (x, row, 70, 24);
             sliders[i].setBounds (x + 70, row, half - 80, 24);
         }
-        freeze.setBounds (getWidth() - 86, y + 12, 80, 28);
+        freeze.setBounds (getWidth() - 86, y, 80, 26);
+        fullScreen.setBounds (getWidth() - 92, y + 30, 80, 26);
     }
 
 private:
+    // The drawing surface. It lives in the plugin window, or on the desktop when full screen.
+    struct View : juce::Component
+    {
+        std::function<void (juce::Graphics&)> onPaint;
+        std::function<void()> onResize, onToggle, onExit;
+        View() { setOpaque (true); setWantsKeyboardFocus (true); }
+        void paint (juce::Graphics& g) override { onPaint (g); }
+        void resized() override { onResize(); }
+        void mouseDoubleClick (const juce::MouseEvent&) override { onToggle(); }
+        bool keyPressed (const juce::KeyPress& key) override
+        {
+            if (key != juce::KeyPress::escapeKey || ! isOnDesktop()) return false;
+            onExit();
+            return true;
+        }
+        void userTriedToCloseWindow() override { onExit(); }
+    };
+
+    void setFullScreen (bool on)
+    {
+        if (on == view.isOnDesktop()) return;
+        if (on)
+        {
+            const auto& displays = juce::Desktop::getInstance().getDisplays();
+            const auto* display = displays.getDisplayForRect (getScreenBounds());
+            if (display == nullptr) display = displays.getPrimaryDisplay();
+            if (display == nullptr) return;
+            removeChildComponent (&view);
+            view.addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar);
+            view.setBounds (display->totalArea);
+            view.setAlwaysOnTop (true);
+            view.setVisible (true);
+            view.toFront (true);
+            view.grabKeyboardFocus();
+        }
+        else
+        {
+            view.removeFromDesktop();
+            view.setAlwaysOnTop (false);
+            addAndMakeVisible (view);
+            view.setBounds (screen);
+        }
+        repaint();
+    }
+
+    void fitTrace()
+    {
+        const int w = std::max (1, view.getWidth()), h = std::max (1, view.getHeight());
+        if (trace.isValid() && trace.getWidth() == w && trace.getHeight() == h) return;
+        // Keeps a frozen picture when the size changes.
+        trace = trace.isValid() ? trace.rescaled (w, h) : juce::Image (juce::Image::ARGB, w, h, true);
+    }
+
     float param (const char* id) const { return scope.apvts.getRawParameterValue (id)->load(); }
     float sample (const std::array<std::atomic<float>, ringSize>& ring, juce::int64 at) const
     { return ring[(size_t) (at & mask)].load (std::memory_order_relaxed); }
@@ -244,7 +315,7 @@ private:
         tg.strokePath (path, PathStrokeType (line));
     }
 
-    void timerCallback() override { repaint (screen); }
+    void timerCallback() override { view.repaint(); }
 
     Scope& scope;
     juce::LookAndFeel_V4 look;
@@ -257,6 +328,8 @@ private:
     std::unique_ptr<APVTS::ButtonAttachment> freezeLink;
     juce::Rectangle<int> screen;
     juce::Image trace;
+    juce::TextButton fullScreen { "Full screen" };
+    View view;
     juce::dsp::FFT fft { fftOrder };
     juce::dsp::WindowingFunction<float> window { fftSize, juce::dsp::WindowingFunction<float>::hann, false };
     std::array<float, fftSize * 2> bins {};

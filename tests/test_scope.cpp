@@ -1,4 +1,4 @@
-// Checks that QlaScope leaves audio untouched and draws every view. Pass a folder to save pictures.
+// Checks that JustScope leaves audio untouched and draws every view. Pass a folder to save pictures.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <cstdio>
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
@@ -48,6 +48,30 @@ int main (int argc, char** argv)
             juce::PNGImageFormat().writeImageToStream (picture, stream);
         }
     }
-    std::printf (failures ? "QlaScope: %d failure(s)\n" : "QlaScope OK\n", failures);
+    {   // Full screen covers the display, keeps drawing, and Esc brings it back.
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p->createEditor());
+        editor->addToDesktop (0);
+        editor->setVisible (true);
+        auto& desktop = juce::Desktop::getInstance();
+        const int before = desktop.getNumComponents();
+        for (auto* child : editor->getChildren())
+            if (auto* button = dynamic_cast<juce::TextButton*> (child))
+                if (button->getButtonText() == "Full screen") button->onClick();
+        const bool opened = desktop.getNumComponents() == before + 1;
+        std::printf ("full screen opens: %s\n", opened ? "ok" : "FAIL");
+        if (! opened) ++failures;
+        else
+        {
+            auto* view = desktop.getComponent (before);
+            const auto area = desktop.getDisplays().getPrimaryDisplay()->totalArea;
+            const bool fills = view->getWidth() == area.getWidth() && view->getHeight() == area.getHeight();
+            view->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey));
+            const bool closed = desktop.getNumComponents() == before && view->getParentComponent() == editor.get();
+            std::printf ("fills the display: %s, Esc returns: %s\n", fills ? "ok" : "FAIL", closed ? "ok" : "FAIL");
+            if (! fills || ! closed) ++failures;
+        }
+    }
+
+    std::printf (failures ? "JustScope: %d failure(s)\n" : "JustScope OK\n", failures);
     return failures != 0;
 }

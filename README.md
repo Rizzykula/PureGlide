@@ -1,12 +1,12 @@
-# QlaBend
+# JustBend
 
 Play an ordinary 12-TET keyboard and hear just intonation. PureGlide finds the root of what you hold
 and slides each note to its ratio above that root.
 
 Two plugins (VST3 and Standalone, plus AU on macOS):
 
-- **QlaBend**: instrument. Saw/square/triangle/sine, unison, resonant low-pass, ADSR, 16 voices.
-- **QlaBend MIDI**: MIDI effect that sends MPE to your own synth.
+- **JustBend**: instrument. Saw/square/triangle/sine, unison, resonant low-pass, ADSR, 16 voices.
+- **JustBend MIDI**: MIDI effect that sends MPE to your own synth.
 
 ## Get the Mac and Windows builds (no local tools)
 1. Create a GitHub repository and upload the contents of this folder, including the hidden `.github` folder.
@@ -27,7 +27,7 @@ Needs CMake 3.22+, git and Visual Studio 2022 (Windows) or Xcode (macOS).
 The Mac builds are not notarized, so macOS may block them. After copying, run
 `xattr -dr com.apple.quarantine <path to the plugin>`.
 
-## Using QlaBend MIDI
+## Using JustBend MIDI
 Route its MIDI output to a synth with MPE on, pitch bend range 48 semitones (match "MPE range").
 MIDI effect routing differs between DAWs, and some do not accept VST3 MIDI effects or pass their
 pitch bend through. Logic loads the AU as a MIDI FX. If routing is a problem, use the Synth.
@@ -50,10 +50,17 @@ A separate, simple synth. The pitch wheel (or the Bend knob) moves one note of a
 highest or lowest held note, or all of them. The note is chosen when the bend starts.
 **Auto return** slides it back to normal after "Hold ms", taking "Return ms".
 
-## Single-note bend in QlaBend
+## Single-note bend in JustBend
 The pitch wheel or Bend knob moves the last, highest or lowest held note, or all notes ("Bend which").
 "Auto return" slides it back after "Hold ms", taking "Return ms".
 
-## QlaScope
+## JustScope
 A visualizer for a mixer slot; audio passes through unchanged. Views: Shape (draws figures even from
 mono sound), XY stereo, Goniometer, Waveform and Spectrum.
+
+## QlaDraw
+An instrument that plays a picture (PNG, JPG, GIF, SVG), an OBJ model, words or a built-in shape as
+sound: left is X, right is Y. View it with JustScope set to "XY stereo". Put nothing that changes the
+sound (reverb, distortion, panning) between them.
+
+JustScope has a **Full screen** button. Press Esc or double-click the picture to return.
