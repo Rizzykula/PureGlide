@@ -13,6 +13,8 @@ public:
         auto p = [this] (const char* id) { return apvts.getRawParameterValue (id); };
         wave = p ("wave"); unison = p ("unison"); spread = p ("spread"); cutoff = p ("cutoff"); res = p ("res");
         attack = p ("attack"); decay = p ("decay"); sustain = p ("sustain"); release = p ("release"); volume = p ("volume");
+        targetMode = p ("target"); bendKnob = p ("bend"); bendRange = p ("bendrange");
+        autoOn = p ("auto"); hold = p ("hold"); back = p ("back");
         clearDisplay();
     }
 
@@ -34,7 +36,7 @@ public:
         }
         gain.reset (sr, 0.02);
         gain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (volume->load()));
-        pedal = false; wheelSemis = 0; finder.reset(); clearDisplay();
+        pedal = false; wheel = 0; resetBend(); finder.reset(); clearDisplay();
     }
     void reset() override { panic = true; }
 
@@ -69,6 +71,7 @@ private:
         float velocity = 0;
         juce::uint32 age = 0;
         Glide bend;
+        float bentSemis = 0;       // pitch bend, separate from the tuning slide
         juce::ADSR env;
         std::array<double, 7> phase {};
         juce::dsp::StateVariableTPTFilter<float> filter;
@@ -78,7 +81,7 @@ private:
     void kill()
     {
         for (auto& v : voices) { v.env.reset(); v.filter.reset(); v.note = -1; v.held = v.keyDown = false; }
-        pedal = false; wheelSemis = 0; finder.reset(); clearDisplay();
+        pedal = false; wheel = 0; resetBend(); finder.reset(); clearDisplay();
     }
 
     void letGo (Voice& v) { v.held = false; v.env.noteOff(); }
@@ -101,6 +104,8 @@ private:
                 pick->filter.reset();
                 for (auto& ph : pick->phase) ph = random.nextDouble();
             }
+            if (target == pick) target = nullptr;
+            pick->bentSemis = 0;
             pick->note = n; pick->velocity = m.getFloatVelocity(); pick->age = ++clock;
             pick->keyDown = pick->held = pick->fresh = true;
             pick->env.setParameters ({ *attack, *decay, *sustain, *release });
@@ -118,9 +123,52 @@ private:
             pedal = false;
             for (auto& v : voices) if (v.note >= 0 && v.held && ! v.keyDown) letGo (v);
         }
-        else if (m.isPitchWheel()) wheelSemis = 2.0f * (float) (m.getPitchWheelValue() - 8192) / 8192.0f;
+        else if (m.isPitchWheel()) wheel = juce::jlimit (-1.0f, 1.0f, (float) (m.getPitchWheelValue() - 8192) / 8191.0f);
         else if (m.isAllSoundOff()) kill();
         else if (m.isAllNotesOff()) { pedal = false; for (auto& v : voices) if (v.held) { v.keyDown = false; letGo (v); } }
+    }
+
+    void resetBend() { target = nullptr; lastInput = anchor = idle = 0; scale = 1; returning = false; }
+
+    // With Auto return on, a bend that stops moving for "hold" slides back to zero over "back".
+    // It bends again only if the control is pushed further, crosses over, or has been back at zero.
+    float autoReturn (float input, float seconds)
+    {
+        const bool moved = std::abs (input - lastInput) > 1.0e-4f;
+        lastInput = input;
+        if (*autoOn < 0.5f || std::abs (input) < 0.001f
+            || (returning && (input * anchor < 0 || std::abs (input) > std::abs (anchor) + 0.02f)))
+        {
+            returning = false; scale = 1; idle = 0;
+            return input;
+        }
+        if (! returning)
+        {
+            idle = moved ? 0.0f : idle + seconds;
+            if (idle < *hold * 0.001f) return input;
+            returning = true; anchor = input;
+        }
+        const float time = *back * 0.001f;
+        scale = time <= 0 ? 0.0f : std::max (0.0f, scale - seconds / time);
+        return input * scale;
+    }
+
+    // The bent note is chosen when a bend starts and kept until the bend returns to zero.
+    void chooseTarget (int choice, float amountNow)
+    {
+        if (std::abs (amountNow) < 0.001f || choice == 3) { target = nullptr; return; }
+        if (target != nullptr && choice == targetChoice) return;
+        targetChoice = choice;
+        target = nullptr;
+        for (auto& v : voices)
+        {
+            if (v.note < 0 || ! v.held) continue;
+            if (target == nullptr
+                || (choice == 0 && v.age > target->age)
+                || (choice == 1 && v.note > target->note)
+                || (choice == 2 && v.note < target->note))
+                target = &v;
+        }
     }
 
     static float blep (double t, double dt)
@@ -151,20 +199,30 @@ private:
         const float fc = std::min (cutoff->load(), (float) (sampleRate * 0.45));
         const float q = 0.707f + res->load() * 7.0f;
 
+        const int choice = (int) targetMode->load();
+        const float bendNow = autoReturn (juce::jlimit (-1.0f, 1.0f, wheel + bendKnob->load()), seconds);
+        chooseTarget (choice, bendNow);
+        const float follow = 1.0f - std::exp (-seconds / 0.005f);     // removes zipper noise
+
         clearDisplay();
         for (auto& v : voices)
         {
             if (v.note < 0) continue;
             if (v.held)      // releasing notes keep the pitch they had
             {
-                const float target = offsetFor (v.note, root);
-                if (v.fresh) v.bend.jump (target); else v.bend.setTarget (target);
+                const float tuned = offsetFor (v.note, root);
+                if (v.fresh) v.bend.jump (tuned); else v.bend.setTarget (tuned);
             }
             const float cents = v.bend.advance (v.fresh ? 0.0f : seconds, *glide * 0.001f, *shape > 0.5f);
             v.fresh = false;
             if (v.held) displayOffset[(size_t) v.note] = cents;
 
-            const double semis = v.note - 69 + wheelSemis + cents / 100.0;
+            if (v.held)
+            {
+                const float goal = (choice == 3 || &v == target) ? bendNow * bendRange->load() : 0.0f;
+                v.bentSemis += (goal - v.bentSemis) * follow;
+            }
+            const double semis = v.note - 69 + v.bentSemis + cents / 100.0;
             const double base = 440.0 * std::pow (2.0, semis / 12.0) / sampleRate;
 
             std::array<double, 7> inc {};
@@ -194,7 +252,7 @@ private:
                 const float e = v.env.getNextSample();
                 audio.addSample (0, s, v.filter.processSample (0, l) * e);
                 audio.addSample (1, s, v.filter.processSample (1, r) * e);
-                if (! v.env.isActive()) { v.note = -1; v.held = v.keyDown = false; break; }
+                if (! v.env.isActive()) { v.note = -1; v.held = v.keyDown = false; if (target == &v) target = nullptr; break; }
             }
         }
     }
@@ -206,7 +264,12 @@ private:
     juce::SmoothedValue<float> gain;
     juce::Random random;
     double sampleRate = 44100;
-    float wheelSemis = 0;
+    std::atomic<float>* targetMode {}; std::atomic<float>* bendKnob {}; std::atomic<float>* bendRange {};
+    std::atomic<float>* autoOn {}; std::atomic<float>* hold {}; std::atomic<float>* back {};
+    Voice* target = nullptr;
+    float wheel = 0, lastInput = 0, anchor = 0, idle = 0, scale = 1;
+    int targetChoice = 0;
+    bool returning = false;
     bool pedal = false;
     juce::uint32 clock = 0;
 };

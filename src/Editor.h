@@ -33,10 +33,18 @@ public:
         {
             addChoice ("wave", "Wave");
             addChoice ("unison", "Unison");
+            addChoice ("target", "Bend which");
+            addAndMakeVisible (autoButton);
+            autoLink = std::make_unique<APVTS::ButtonAttachment> (proc.apvts, "auto", autoButton);
             for (auto [id, name] : { std::pair { "spread", "Spread" }, { "cutoff", "Cutoff" }, { "res", "Reso" },
                                      { "attack", "Attack" }, { "decay", "Decay" }, { "sustain", "Sustain" },
-                                     { "release", "Release" }, { "volume", "Volume" } })
+                                     { "release", "Release" }, { "volume", "Volume" },
+                                     { "bend", "Bend" }, { "bendrange", "Semitones" }, { "hold", "Hold ms" }, { "back", "Return ms" } })
                 addKnob (id, name);
+            // Springs back on release, like a pitch wheel.
+            for (auto* k : knobs)
+                if (k->getComponentID() == "bend")
+                    k->onDragEnd = [k] { k->setValue (0.0, juce::sendNotificationSync); };
         }
         else
             addKnob ("range", "MPE range");
@@ -100,6 +108,7 @@ public:
         int x = 16, y = 66;
         for (auto* c : choices) { c->setBounds (x, y, 154, 24); x += 168; if (x > 700) { x = 16; y += 46; } }
         preset.setBounds (x, y, 154, 24);
+        autoButton.setBounds (x + 168, y, 154, 24);
         x = 8; y += 52;
         for (auto& k : knobs)
         {
@@ -137,6 +146,7 @@ private:
     {
         auto* s = knobs.add (new juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow));
         s->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 70, 18);
+        s->setComponentID (id);
         addAndMakeVisible (s);
         addLabel (*s, name);
         labels.getLast()->setJustificationType (juce::Justification::centred);
@@ -156,6 +166,8 @@ private:
     int tableY = 0;
     juce::LookAndFeel_V4 look;
     juce::ComboBox preset;
+    juce::ToggleButton autoButton { "Auto return" };
+    std::unique_ptr<APVTS::ButtonAttachment> autoLink;
     juce::OwnedArray<juce::ComboBox> choices;
     juce::OwnedArray<juce::Slider> knobs;
     juce::OwnedArray<juce::Label> labels;

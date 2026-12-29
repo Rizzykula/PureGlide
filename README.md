@@ -49,3 +49,7 @@ before you sell or share builds.
 A separate, simple synth. The pitch wheel (or the Bend knob) moves one note of a chord: the last,
 highest or lowest held note, or all of them. The note is chosen when the bend starts.
 **Auto return** slides it back to normal after "Hold ms", taking "Return ms".
+
+## Single-note bend in PureGlide Synth
+The pitch wheel or Bend knob moves the last, highest or lowest held note, or all notes ("Bend which").
+"Auto return" slides it back after "Hold ms", taking "Return ms".

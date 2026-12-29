@@ -37,6 +37,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout makeLayout (bool synt
         f ("sustain", "Sustain", { 0, 1, 0.01f }, 0.8f);
         f ("release", "Release s", { 0.005f, 8, 0.001f, 0.35f }, 0.3f);
         f ("volume", "Volume dB", { -48, 6, 0.1f }, -10);
+        c ("target", "Bend which", { "Last note", "Highest note", "Lowest note", "All notes" }, 0);
+        f ("bend", "Bend", { -1, 1, 0.001f }, 0);
+        f ("bendrange", "Bend semitones", { 1, 24, 1 }, 2);
+        l.add (std::make_unique<AudioParameterBool> (ParameterID { "auto", 1 }, "Auto return", false));
+        f ("hold", "Hold ms", { 0, 2000, 1, 0.4f }, 150);
+        f ("back", "Return ms", { 0, 3000, 1, 0.4f }, 250);
     }
     else
         f ("range", "MPE bend range", { 2, 96, 1 }, 48);
