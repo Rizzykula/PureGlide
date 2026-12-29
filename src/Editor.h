@@ -10,9 +10,23 @@ public:
     Editor (BaseProcessor& p, bool synth) : AudioProcessorEditor (p), proc (p), isSynth (synth)
     {
         using namespace juce;
-        look.setColourScheme (LookAndFeel_V4::getMidnightColourScheme());
-        look.setColour (Slider::rotarySliderFillColourId, Colour (0xff4fd1b5));
-        look.setColour (Slider::thumbColourId, Colour (0xff4fd1b5));
+        const Colour white = paper, black = Colours::black;
+        look.setColourScheme (LookAndFeel_V4::getLightColourScheme());
+        for (auto [id, colour] : { std::pair<int, Colour>
+                 { Slider::rotarySliderFillColourId, white }, { Slider::rotarySliderOutlineColourId, Colour (0x55000000) },
+                 { Slider::thumbColourId, white }, { Slider::textBoxBackgroundColourId, white },
+                 { Slider::textBoxTextColourId, black }, { Slider::textBoxOutlineColourId, Colour (0x22000000) },
+                 { Label::textColourId, white },
+                 { ComboBox::backgroundColourId, white }, { ComboBox::textColourId, black },
+                 { ComboBox::outlineColourId, white }, { ComboBox::arrowColourId, orange },
+                 { PopupMenu::backgroundColourId, white }, { PopupMenu::textColourId, black },
+                 { PopupMenu::highlightedBackgroundColourId, orange }, { PopupMenu::highlightedTextColourId, white },
+                 { ToggleButton::textColourId, white }, { ToggleButton::tickColourId, white },
+                 { ToggleButton::tickDisabledColourId, white },
+                 { TextEditor::backgroundColourId, white }, { TextEditor::textColourId, black },
+                 { TextEditor::outlineColourId, orange }, { TextEditor::focusedOutlineColourId, black },
+                 { TextEditor::highlightColourId, orange.withAlpha (0.4f) }, { CaretComponent::caretColourId, black } })
+            look.setColour (id, colour);
         setLookAndFeel (&look);
 
         addChoice ("mode", "Root mode");
@@ -63,6 +77,11 @@ public:
             auto& d = detunes[(size_t) i];
             d.setSliderStyle (Slider::LinearVertical);
             d.setTextBoxStyle (Slider::TextBoxBelow, false, 56, 18);
+            d.setColour (Slider::thumbColourId, orange);
+            d.setColour (Slider::trackColourId, orange);
+            d.setColour (Slider::backgroundColourId, Colour (0xffddd8cc));
+            d.setColour (Slider::textBoxTextColourId, Colours::black);
+            d.setColour (Slider::textBoxOutlineColourId, orange);
             addAndMakeVisible (d);
             detuneAttachments[(size_t) i] = std::make_unique<APVTS::SliderAttachment> (proc.apvts, "detune" + String (i), d);
         }
@@ -76,10 +95,11 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace juce;
-        g.fillAll (Colour (0xff14181f));
-        g.setColour (Colour (0xff4fd1b5));
-        g.setFont (FontOptions (24.0f, Font::bold));
-        g.drawText (isSynth ? "PureGlide Synth" : "PureGlide MIDI", 16, 10, 300, 30, Justification::centredLeft);
+        g.fillAll (orange);
+        g.setColour (paper);
+        g.fillRect (0, tableY - 48, getWidth(), getHeight() - tableY + 48);
+        g.setFont (FontOptions (26.0f, Font::bold));
+        g.drawText (isSynth ? "QlaBend" : "QlaBend MIDI", 16, 10, 300, 30, Justification::centredLeft);
 
         const int root = proc.displayRoot;
         String live;
@@ -91,14 +111,14 @@ public:
             live << noteNames[n % 12] << (n / 12 - 1) << " " << (c >= 0 ? "+" : "") << String (c, 1) << "   ";
             ++shown;
         }
-        g.setColour (Colours::white);
+        g.setColour (paper);
         g.setFont (FontOptions (15.0f));
         g.drawText ("Root: " + noteNames[root] + "      " + live, 230, 10, getWidth() - 246, 30, Justification::centredRight);
 
-        g.setColour (Colours::grey);
+        g.setColour (Colours::black);
         g.setFont (FontOptions (12.0f));
         g.drawText ("Interval above root: ratio (a/b or cents) and fine detune in cents", 16, tableY - 40, 600, 16, Justification::centredLeft);
-        g.setColour (Colours::white);
+        g.setFont (FontOptions (13.0f, Font::bold));
         for (int i = 0; i < 12; ++i)
             g.drawText (intervalNames[i], column (i), tableY - 20, 66, 18, Justification::centred);
     }
@@ -125,6 +145,8 @@ public:
     }
 
 private:
+    inline static const juce::Colour orange { 0xfffc6220 };
+    inline static const juce::Colour paper { 0xfff3efe6 };    // broken white
     static int column (int i) { return 16 + i * 69; }
 
     void addLabel (juce::Component& c, const juce::String& text)

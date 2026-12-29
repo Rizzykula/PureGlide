@@ -27,8 +27,8 @@ function(pureglide target name code is_synth is_fx midi_out)
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endfunction()
 
-pureglide(Synth "PureGlide Synth" Pgsy TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
-pureglide(MidiFx "PureGlide MIDI" Pgmf FALSE TRUE TRUE VST3_CATEGORIES Fx Tools)
+pureglide(Synth "QlaBend" Pgsy TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
+pureglide(MidiFx "QlaBend MIDI" Pgmf FALSE TRUE TRUE VST3_CATEGORIES Fx Tools)
 pureglide(BendOne "BendOne" Pgbo TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
 
 enable_testing()
