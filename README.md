@@ -53,3 +53,7 @@ highest or lowest held note, or all of them. The note is chosen when the bend st
 ## Single-note bend in QlaBend
 The pitch wheel or Bend knob moves the last, highest or lowest held note, or all notes ("Bend which").
 "Auto return" slides it back after "Hold ms", taking "Return ms".
+
+## QlaScope
+A visualizer for a mixer slot; audio passes through unchanged. Views: Shape (draws figures even from
+mono sound), XY stereo, Goniometer, Waveform and Spectrum.
