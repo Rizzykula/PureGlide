@@ -262,13 +262,7 @@ public:
         shapes.setTextWhenNothingSelected ("Shapes");
         shapes.onChange = [this] { if (shapes.getSelectedId() > 0) draw.setShape (qla::builtIn (shapes.getSelectedId() - 1)); };
         addAndMakeVisible (shapes);
-        load.onClick = [this]
-        {
-            chooser = std::make_unique<FileChooser> ("Pick a picture or 3D object", File(), "*.png;*.jpg;*.jpeg;*.gif;*.svg;*.obj");
-            chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
-                                  [safe = SafePointer<Editor> (this)] (const FileChooser& c)
-                                  { if (safe != nullptr && c.getResult().existsAsFile()) safe->open (c.getResult()); });
-        };
+        load.onClick = [this] { chooseFile(); };
         addAndMakeVisible (load);
         text.setTextToShowWhenEmpty ("Type words, press Enter", Colours::grey);
         text.onReturnKey = [this] { draw.setShape (qla::fromText (text.getText())); };
@@ -345,6 +339,17 @@ public:
     }
 
 private:
+    void chooseFile()
+    {
+        using namespace juce;
+        chooser = std::make_unique<FileChooser> ("Pick a picture or 3D object", File(), "*.png;*.jpg;*.jpeg;*.gif;*.svg;*.obj");
+        // A named local: the Windows compiler rejects building this inside a nested lambda's capture.
+        const SafePointer<Editor> safe (this);
+        chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
+                              [safe] (const FileChooser& c)
+                              { if (safe != nullptr && c.getResult().existsAsFile()) safe.getComponent()->open (c.getResult()); });
+    }
+
     void open (const juce::File& file)
     {
         auto shape = qla::fromFile (file);
