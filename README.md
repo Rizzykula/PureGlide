@@ -3,29 +3,14 @@
 Play an ordinary 12-TET keyboard and hear just intonation. PureGlide finds the root of what you hold
 and slides each note to its ratio above that root.
 
-Two plugins (VST3 and Standalone, plus AU on macOS):
+Windows VST3 plugins.
 
 - **JustBend**: instrument. Saw/square/triangle/sine, unison, resonant low-pass, ADSR, 16 voices.
 - **JustBend MIDI**: MIDI effect that sends MPE to your own synth.
 
-## Get the Mac and Windows builds (no local tools)
-1. Create a GitHub repository and upload the contents of this folder, including the hidden `.github` folder.
-2. Open the Actions tab and wait for the `build` run (or start it with "Run workflow").
-3. Download `PureGlide-Windows` or `PureGlide-macOS` from that run.
-
-## Build on your own computer
-Needs CMake 3.22+, git and Visual Studio 2022 (Windows) or Xcode (macOS).
-
-    cmake -B build -DCMAKE_BUILD_TYPE=Release
-    cmake --build build --config Release --parallel
-    ctest --test-dir build -C Release
-
-## Install
-- Windows VST3: `C:\Program Files\Common Files\VST3`
-- macOS VST3: `/Library/Audio/Plug-Ins/VST3`; AU: `/Library/Audio/Plug-Ins/Components`
-
-The Mac builds are not notarized, so macOS may block them. After copying, run
-`xattr -dr com.apple.quarantine <path to the plugin>`.
+## Get the Windows build
+Open the Actions tab, pick the latest `build` run and download `PureGlide-Windows`.
+Copy the `.vst3` items to `C:\Program Files\Common Files\VST3`.
 
 ## Using JustBend MIDI
 Route its MIDI output to a synth with MPE on, pitch bend range 48 semitones (match "MPE range").
