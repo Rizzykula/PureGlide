@@ -31,7 +31,7 @@ pureglide(Synth "JustBend" Pgsy TRUE FALSE FALSE VST3_CATEGORIES Instrument Synt
 pureglide(MidiFx "JustBend MIDI" Pgmf FALSE TRUE TRUE VST3_CATEGORIES Fx Tools)
 pureglide(BendOne "BendOne" Pgbo TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
 pureglide(Scope "JustScope" Qlsc FALSE FALSE FALSE VST3_CATEGORIES Fx Analyzer)
-pureglide(Draw "QlaDraw" Qldr TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
+pureglide(Draw "JustDraw" Qldr TRUE FALSE FALSE VST3_CATEGORIES Instrument Synth)
 
 enable_testing()
 add_executable(tuning_tests tests/test_tuning.cpp)

@@ -67,6 +67,6 @@ int main (int argc, char** argv)
     q->getStateInformation (again);
     check ("shape is saved with the project", state == again && state.getSize() > 200);
 
-    std::printf (failures ? "QlaDraw: %d failure(s)\n" : "QlaDraw OK\n", failures);
+    std::printf (failures ? "JustDraw: %d failure(s)\n" : "JustDraw OK\n", failures);
     return failures != 0;
 }

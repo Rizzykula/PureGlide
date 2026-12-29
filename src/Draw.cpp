@@ -1,4 +1,4 @@
-// QlaDraw: plays a shape as sound. Left channel is X, right channel is Y.
+// JustDraw: plays a shape as sound. Left channel is X, right channel is Y.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Shapes.h"
 
@@ -81,7 +81,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "QlaDraw"; }
+    const juce::String getName() const override { return "JustDraw"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 5; }
@@ -302,7 +302,7 @@ public:
         g.fillAll (orange);
         g.setColour (paper);
         g.setFont (FontOptions (24.0f, Font::bold));
-        g.drawText ("QlaDraw", 14, 8, 200, 30, Justification::centredLeft);
+        g.drawText ("JustDraw", 14, 8, 200, 30, Justification::centredLeft);
         g.setFont (FontOptions (13.0f));
         g.drawText (message, 180, 8, getWidth() - 194, 30, Justification::centredRight);
         g.setColour (ink);

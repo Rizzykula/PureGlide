@@ -58,7 +58,7 @@ The pitch wheel or Bend knob moves the last, highest or lowest held note, or all
 A visualizer for a mixer slot; audio passes through unchanged. Views: Shape (draws figures even from
 mono sound), XY stereo, Goniometer, Waveform and Spectrum.
 
-## QlaDraw
+## JustDraw
 An instrument that plays a picture (PNG, JPG, GIF, SVG), an OBJ model, words or a built-in shape as
 sound: left is X, right is Y. View it with JustScope set to "XY stereo". Put nothing that changes the
 sound (reverb, distortion, panning) between them.
