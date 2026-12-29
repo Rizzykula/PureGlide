@@ -44,3 +44,8 @@ The root itself always stays at its 12-TET pitch (A = 440 Hz), so the tuning nev
 ## Licence note
 Built on JUCE 8, which is dual licensed (AGPLv3 or a JUCE commercial licence). Check its terms
 before you sell or share builds.
+
+## BendOne
+A separate, simple synth. The pitch wheel (or the Bend knob) moves one note of a chord: the last,
+highest or lowest held note, or all of them. The note is chosen when the bend starts.
+**Auto return** slides it back to normal after "Hold ms", taking "Return ms".
